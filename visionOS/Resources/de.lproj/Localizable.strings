@@ -1,0 +1,87 @@
+/* App identity and account */
+"Swiftfin by Maaß IT" = "Swiftfin by Maaß IT";
+"Unofficial Jellyfin client" = "Inoffizieller Jellyfin-Client";
+"Connect to Jellyfin" = "Mit Jellyfin verbinden";
+"Sign in to your server to browse and play your media." = "Melde dich bei deinem Server an, um deine Medien zu finden und abzuspielen.";
+"Server address" = "Serveradresse";
+"Use HTTPS for remote servers. HTTP is only supported for loopback and private local IP addresses." = "Verwende HTTPS für externe Server. HTTP ist nur für Loopback-Adressen und private IP-Adressen im lokalen Netz verfügbar.";
+"Username" = "Benutzername";
+"Password" = "Passwort";
+"Sign In" = "Anmelden";
+"Signing in…" = "Anmeldung läuft …";
+"Restoring sign-in…" = "Anmeldung wird wiederhergestellt …";
+"Account" = "Konto";
+"Sign Out" = "Abmelden";
+"Sign out of Jellyfin?" = "Von Jellyfin abmelden?";
+"Could Not Sign Out" = "Abmeldung nicht möglich";
+"OK" = "OK";
+
+/* About and licensing */
+"About" = "Über die App";
+"Done" = "Fertig";
+"Swiftfin by Maaß IT is an independent fork of Swiftfin adapted for Apple Vision Pro. It is not affiliated with the Jellyfin project." = "Swiftfin by Maaß IT ist eine unabhängige Weiterentwicklung von Swiftfin für Apple Vision Pro. Die App gehört nicht zum Jellyfin-Projekt.";
+"This app connects to a Jellyfin server you provide. It does not include movies or TV shows." = "Diese App verbindet sich mit deinem Jellyfin-Server. Sie enthält keine Filme oder Serien.";
+"Source code on GitHub" = "Quellcode auf GitHub";
+"Mozilla Public License 2.0" = "Mozilla Public License 2.0";
+
+/* Library navigation, browsing and search */
+"Home" = "Start";
+"Libraries" = "Bibliotheken";
+"Favorites" = "Favoriten";
+"Search" = "Suche";
+"Browse" = "Entdecken";
+"Continue Watching" = "Weiterschauen";
+"Recently Added" = "Neu hinzugefügt";
+"Up Next for You" = "Für dich als Nächstes";
+"From Your Library" = "Aus deiner Bibliothek";
+"Welcome, %@" = "Willkommen, %@";
+"Your Jellyfin library, ready when you are." = "Deine Jellyfin-Bibliothek ist bereit, wenn du es bist.";
+"Find Something to Watch" = "Finde etwas zum Anschauen";
+"Search your Jellyfin libraries by title." = "Durchsuche deine Jellyfin-Bibliotheken nach Titeln.";
+"Movies, shows, and more" = "Filme, Serien und mehr";
+"See All" = "Alle anzeigen";
+"See all in %@" = "Alle anzeigen: %@";
+"Refresh" = "Aktualisieren";
+"Load More" = "Mehr laden";
+"Loading…" = "Wird geladen …";
+"Couldn’t load titles" = "Titel konnten nicht geladen werden";
+"Couldn’t load titles. Check your connection and try again." = "Titel konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.";
+"Check your connection and try again." = "Prüfe deine Verbindung und versuche es erneut.";
+"Try Again" = "Erneut versuchen";
+"No results found" = "Keine Treffer";
+"No favorites yet" = "Noch keine Favoriten";
+"No libraries available" = "Keine Bibliotheken verfügbar";
+"Nothing to continue yet" = "Noch nichts zum Weiterschauen";
+"No titles here yet" = "Hier sind noch keine Titel";
+"Untitled" = "Ohne Titel";
+
+/* Details and playback */
+"Details" = "Details";
+"Overview" = "Beschreibung";
+"No description available." = "Keine Beschreibung verfügbar.";
+"Season %@, Episode %@" = "Staffel %@, Folge %@";
+"Loading details…" = "Details werden geladen …";
+"Couldn’t load all details." = "Nicht alle Details konnten geladen werden.";
+"Saving…" = "Wird gespeichert …";
+"Could Not Save Changes" = "Änderungen konnten nicht gespeichert werden";
+"Play" = "Abspielen";
+"Resume" = "Fortsetzen";
+"Play from Beginning" = "Von Anfang an abspielen";
+"Playback progress" = "Wiedergabefortschritt";
+"Add to Favorites" = "Zu Favoriten hinzufügen";
+"Remove from Favorites" = "Aus Favoriten entfernen";
+"Mark as Watched" = "Als angesehen markieren";
+"Mark as Unwatched" = "Als nicht angesehen markieren";
+"Watched" = "Angesehen";
+"Unable to Play Video" = "Video kann nicht abgespielt werden";
+"Check your connection and your Jellyfin server’s playback settings." = "Prüfe deine Verbindung und die Wiedergabeeinstellungen deines Jellyfin-Servers.";
+"Loading Video…" = "Video wird geladen …";
+"Close Player" = "Player schließen";
+
+/* Jellyfin sign-in and request errors */
+"Enter a valid server address, including https://." = "Gib eine gültige Serveradresse mit https:// ein.";
+"Use HTTPS for remote servers." = "Verwende HTTPS für externe Server.";
+"Check your username and password." = "Prüfe deinen Benutzernamen und dein Passwort.";
+"Could not securely access the saved sign-in." = "Auf die gespeicherte Anmeldung konnte nicht sicher zugegriffen werden.";
+"Could not complete the request. Check your connection and server address." = "Die Anfrage ist fehlgeschlagen. Prüfe deine Verbindung und die Serveradresse.";
+"Your session has expired. Sign in again." = "Deine Sitzung ist abgelaufen. Melde dich erneut an.";

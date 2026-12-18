@@ -1,0 +1,63 @@
+name: SwiftfinVision
+options:
+  developmentLanguage: en
+  deploymentTarget:
+    visionOS: "2.0"
+packages:
+  SwiftNIO:
+    url: https://github.com/apple/swift-nio.git
+    exactVersion: 2.106.1
+  Get:
+    url: https://github.com/kean/Get
+    exactVersion: 2.2.1
+  JellyfinAPI:
+    url: https://github.com/jellyfin/jellyfin-sdk-swift.git
+    exactVersion: 3.4.0
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "7"
+    GENERATE_INFOPLIST_FILE: YES
+targets:
+  SwiftfinVision:
+    type: application
+    platform: visionOS
+    sources:
+      - App
+      - Resources
+      - ../Shared/Extensions/Duration.swift
+      - ../LICENSE.md
+    dependencies:
+      - package: JellyfinAPI
+      - package: Get
+      # ServerDiscovery in JellyfinAPI 3.4.0 references DatagramBootstrap.
+      - package: SwiftNIO
+        product: NIOPosix
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: it.maass.swiftfin
+        INFOPLIST_FILE: Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Swiftfin by Maaß IT
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.entertainment
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  SwiftfinVisionTests:
+    type: bundle.unit-test
+    platform: visionOS
+    sources: [Tests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: it.maass.swiftfin.tests
+    dependencies:
+      - target: SwiftfinVision
+schemes:
+  SwiftfinVision:
+    build:
+      targets:
+        SwiftfinVision: all
+    test:
+      targets: [SwiftfinVisionTests]
+    archive:
+      config: Release

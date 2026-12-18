@@ -21,6 +21,11 @@
   <b>Swiftfin</b> is a modern video client for the <a href="https://github.com/jellyfin/jellyfin">Jellyfin</a> media server.
 </p>
 
+## Swiftfin by Maaß IT · visionOS
+
+This independent fork adds a [native Apple Vision Pro app](visionOS/README.md).
+The download links below refer to the upstream iOS and tvOS apps, not this fork.
+
 ## ⚡️ Download
 
 <a href="https://apps.apple.com/us/app/swiftfin/id1604098728">
