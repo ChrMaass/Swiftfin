@@ -56,6 +56,21 @@ final class LibraryTests: XCTestCase {
         try await session.watched("movie", value: false)
     }
 
+    func testMovieOptionsAreAppliedToTheServerPage() async throws {
+        let session = try mockSession()
+        let cases: [(MovieOptions, String)] = [
+            (.init(), "SortName,ProductionYear|Ascending,Ascending|all"),
+            (.init(filter: .watched, sort: .added, descending: true), "DateCreated,SortName|Descending,Ascending|true"),
+            (.init(filter: .unwatched, sort: .year), "ProductionYear,SortName|Ascending,Ascending|false"),
+            (.init(sort: .rating, descending: true), "CommunityRating,SortName|Descending,Ascending|all"),
+            (.init(sort: .runtime), "Runtime,SortName|Ascending,Ascending|all"),
+        ]
+        for (options, expected) in cases {
+            let movies = try await session.items(.movies("cinema", options), start: 40, limit: 20)
+            XCTAssertEqual(movies.first?.name, expected)
+        }
+    }
+
     func testSeasonsAreIncludedOnlyInFavorites() async throws {
         let session = try mockSession()
         let favorites = try await session.items(.favorites, start: 0, limit: 10)
@@ -114,6 +129,14 @@ private final class LibraryFixture: URLProtocol {
         case "/jellyfin/Items/Latest" where !includesSeason:
             body = #"[{"Id":"movie","Type":"Movie"}]"#
         case "/jellyfin/Items/films": body = #"{"Id":"films","CollectionType":"movies","Type":"CollectionFolder"}"#
+        case "/jellyfin/Items" where parameter("parentId") == "cinema" && parameter("includeItemTypes") == "Movie" &&
+            parameter("recursive") == "true" && parameter("enableUserData") == "true" &&
+            parameter("startIndex") == "40" && parameter("limit") == "20":
+            func values(_ key: String) -> String {
+                query.filter { $0.name == key }.compactMap(\.value).joined(separator: ",")
+            }
+            let options = [values("sortBy"), values("sortOrder"), parameter("isPlayed") ?? "all"]
+            body = #"{"Items":[{"Id":"movie","Type":"Movie","Name":"\#(options.joined(separator: "|"))"}]}"#
         case "/jellyfin/Items" where parameter("parentId") == "films" && parameter("includeItemTypes") == "Movie":
             body = #"{"Items":[{"Id":"movie","Type":"Movie"}]}"#
         case "/jellyfin/UserFavoriteItems/movie" where request.httpMethod == "POST": body = #"{"Key":"movie"}"#

@@ -152,7 +152,9 @@ private struct VisionNavigation<Root: View>: View {
                 .navigationDestination(for: VisionRoute.self) { route in
                     switch route {
                     case .item(let media):
-                        if media.isContainer {
+                        if media.isContainer, media.item.collectionType == .movies {
+                            VisionMovieLibrary(catalog: catalog, collection: media)
+                        } else if media.isContainer {
                             VisionBrowse(
                                 catalog: catalog,
                                 feed: .children(media.id),
@@ -269,6 +271,7 @@ private struct VisionBrowse: View {
     var collection: VisionMedia?
     var revision = 0
     var embedsNavigation = true
+    var clearMovieFilter: (() -> Void)?
     @State private var page = VisionPage()
     @State private var loadedRevision: Int?
 
@@ -279,12 +282,17 @@ private struct VisionBrowse: View {
                     VisionCollectionBanner(catalog: catalog, media: collection)
                 }
                 if page.items.isEmpty {
-                    VisionFeedState(
-                        isLoading: page.isInitial || page.isLoading,
-                        failure: page.failure,
-                        empty: emptyMessage,
-                        retry: { Task { await reload() } }
-                    )
+                    VStack(spacing: 12) {
+                        VisionFeedState(
+                            isLoading: page.isInitial || page.isLoading,
+                            failure: page.failure,
+                            empty: emptyMessage,
+                            retry: { Task { await reload() } }
+                        )
+                        if !page.isInitial, !page.isLoading, !page.failure, let clearMovieFilter {
+                            Button("Show All Movies", action: clearMovieFilter)
+                        }
+                    }
                     .frame(maxWidth: .infinity, minHeight: 230)
                 } else {
                     LazyVGrid(
@@ -329,11 +337,139 @@ private struct VisionBrowse: View {
         case .favorites: return "No favorites yet"
         case .libraries: return "No libraries available"
         case .resume: return "Nothing to continue yet"
+        case .movies(_, let options):
+            switch options.filter {
+            case .all: return "No titles here yet"
+            case .watched: return "No watched movies"
+            case .unwatched: return "No unwatched movies"
+            }
         default: return "No titles here yet"
         }
     }
 
     private func reload() async { await page.load(catalog: catalog, feed: feed, restart: true) }
+}
+
+private struct VisionMovieLibrary: View {
+    let catalog: VisionCatalog
+    let collection: VisionMedia
+    @State private var options = MovieOptions()
+
+    var body: some View {
+        let feed = LibraryFeed.movies(collection.id, options)
+        VisionBrowse(
+            catalog: catalog,
+            feed: feed,
+            heading: Text(collection.title),
+            revision: catalog.homeRevision,
+            clearMovieFilter: options.filter == .all ? nil : { options.filter = .all }
+        )
+        // A new query starts with a fresh page and scroll view. Keep the toolbar
+        // outside that identity so changing options doesn't replace its controls.
+        .id(feed)
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                VisionMovieFilter(filter: $options.filter)
+                VisionMovieSort(options: $options)
+            }
+        }
+    }
+}
+
+private struct VisionMovieFilter: View {
+    @Binding var filter: MovieOptions.Filter
+
+    var body: some View {
+        Menu {
+            Picker("Filter", selection: $filter) {
+                Text(MovieOptions.Filter.all.title).tag(MovieOptions.Filter.all)
+                Text(MovieOptions.Filter.watched.title).tag(MovieOptions.Filter.watched)
+                Text(MovieOptions.Filter.unwatched.title).tag(MovieOptions.Filter.unwatched)
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Label(
+                "Filter",
+                systemImage: filter == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill"
+            )
+        }
+        .accessibilityValue(Text(filter.title))
+    }
+}
+
+private struct VisionMovieSort: View {
+    @Binding var options: MovieOptions
+
+    var body: some View {
+        Menu {
+            Picker("Sort by", selection: $options.sortSelection) {
+                Text(MovieOptions.Sort.name.title).tag(MovieOptions.Sort.name)
+                Text(MovieOptions.Sort.added.title).tag(MovieOptions.Sort.added)
+                Text(MovieOptions.Sort.year.title).tag(MovieOptions.Sort.year)
+                Text(MovieOptions.Sort.rating.title).tag(MovieOptions.Sort.rating)
+                Text(MovieOptions.Sort.runtime.title).tag(MovieOptions.Sort.runtime)
+            }
+            .pickerStyle(.inline)
+
+            Divider()
+
+            Picker("Sort order", selection: $options.descending) {
+                Text(options.sort.directionLabel(descending: false)).tag(false)
+                Text(options.sort.directionLabel(descending: true)).tag(true)
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Label("Sort", systemImage: "arrow.up.arrow.down")
+        }
+        .accessibilityValue(
+            Text("\(Text(options.sort.title)), \(Text(options.sort.directionLabel(descending: options.descending)))")
+        )
+    }
+}
+
+private extension MovieOptions {
+    var sortSelection: Sort {
+        get { sort }
+        set {
+            guard sort != newValue else { return }
+            sort = newValue
+            switch newValue {
+            case .name, .runtime: descending = false
+            case .added, .year, .rating: descending = true
+            }
+        }
+    }
+}
+
+private extension MovieOptions.Filter {
+    var title: LocalizedStringKey {
+        switch self {
+        case .all: "All Movies"
+        case .watched: "Watched"
+        case .unwatched: "Unwatched"
+        }
+    }
+}
+
+private extension MovieOptions.Sort {
+    var title: LocalizedStringKey {
+        switch self {
+        case .name: "Name"
+        case .added: "Date Added"
+        case .year: "Release Year"
+        case .rating: "Rating"
+        case .runtime: "Runtime"
+        }
+    }
+
+    func directionLabel(descending: Bool) -> LocalizedStringKey {
+        switch self {
+        case .name: descending ? "Z to A" : "A to Z"
+        case .added, .year: descending ? "Newest First" : "Oldest First"
+        case .rating: descending ? "Highest Rated First" : "Lowest Rated First"
+        case .runtime: descending ? "Longest First" : "Shortest First"
+        }
+    }
 }
 
 private struct VisionPageFooter: View {

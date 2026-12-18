@@ -12,11 +12,26 @@ struct VisionSession {
     let username: String
 }
 
+struct MovieOptions: Hashable {
+    enum Filter: Hashable {
+        case all, watched, unwatched
+    }
+
+    enum Sort: Hashable {
+        case name, added, year, rating, runtime
+    }
+
+    var filter: Filter = .all
+    var sort: Sort = .name
+    var descending: Bool = false
+}
+
 enum LibraryFeed: Hashable {
     case libraries
     case resume
     case latest
     case favorites
     case children(String)
+    case movies(String, MovieOptions)
     case search(String)
 }

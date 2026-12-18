@@ -55,6 +55,32 @@
 "No titles here yet" = "Hier sind noch keine Titel";
 "Untitled" = "Ohne Titel";
 
+/* Movie library filter, sort and empty results */
+"Filter" = "Filter";
+"All Movies" = "Alle Filme";
+"Unwatched" = "Nicht angesehen";
+"Sort" = "Sortieren";
+"Sort by" = "Sortieren nach";
+"Sort order" = "Reihenfolge";
+"Name" = "Name";
+"Date Added" = "Hinzugefügt am";
+"Release Year" = "Filmjahr";
+"Rating" = "Bewertung";
+"Runtime" = "Laufzeit";
+"A to Z" = "A bis Z";
+"Z to A" = "Z bis A";
+"Newest First" = "Neueste zuerst";
+"Oldest First" = "Älteste zuerst";
+"Highest Rated First" = "Höchste Bewertung zuerst";
+"Lowest Rated First" = "Niedrigste Bewertung zuerst";
+"Longest First" = "Längste zuerst";
+"Shortest First" = "Kürzeste zuerst";
+/* Spoken sort setting: criterion, then order */
+"%@, %@" = "%@, %@";
+"No watched movies" = "Keine angesehenen Filme";
+"No unwatched movies" = "Keine ungesehenen Filme";
+"Show All Movies" = "Alle Filme anzeigen";
+
 /* Details and playback */
 "Details" = "Details";
 "Overview" = "Beschreibung";

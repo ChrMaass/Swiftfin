@@ -42,6 +42,28 @@ extension VisionSession {
             case let .children(id):
                 let parent = try await details(id)
                 return try await children(of: parent, start: start, limit: limit)
+            case let .movies(id, options):
+                guard !id.isEmpty else { throw LibraryError.request }
+                let primary: ItemSortBy = switch options.sort {
+                case .name: .sortName
+                case .added: .dateCreated
+                case .year: .productionYear
+                case .rating: .communityRating
+                case .runtime: .runtime
+                }
+                let played: Bool? = switch options.filter {
+                case .all: nil
+                case .watched: true
+                case .unwatched: false
+                }
+                let request = Paths.getItems(parameters: .init(
+                    userID: userID, startIndex: start, limit: limit, isRecursive: true,
+                    sortOrder: [options.descending ? .descending : .ascending, .ascending],
+                    parentID: id, fields: Self.fields, includeItemTypes: [.movie],
+                    sortBy: [primary, primary == .sortName ? .productionYear : .sortName],
+                    isPlayed: played, enableUserData: true
+                ))
+                return try await client.send(request).value.items ?? []
             case .favorites, .search:
                 var parameters = Paths.GetItemsParameters(
                     userID: userID, startIndex: start, limit: limit, isRecursive: true,

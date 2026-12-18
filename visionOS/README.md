@@ -14,7 +14,12 @@ limited to loopback and private IPv4 addresses and does not protect credentials 
 media on the network.
 
 Browse video libraries, search, continue watching, open seasons and episodes, or
-change favorites and watched status. Playback negotiates a direct stream or HLS
+change favorites and watched status. In a movie library, use the toolbar to show
+all, watched or unwatched movies. Sort by name, date added, release year, community
+rating or runtime in either direction. Jellyfin applies these settings to the
+whole library before returning each page.
+
+Playback negotiates a direct stream or HLS
 with Jellyfin. Unsupported formats may need server-side transcoding and permission
 to use it. The player reports progress back to Jellyfin.
 
@@ -38,7 +43,10 @@ with Ctrl-C. It serves a generated MP4, not a real Jellyfin installation.
 
 On a test server, verify a cold start
 after login, a paginated movie library, a series and its episodes, search, toggling
-both item flags, and signing out while offline. Test a direct-play MP4 and a title
+both item flags, and signing out while offline. In a movie library, change the
+sort order after loading a second page. Check that the list starts over and that
+marking an unwatched movie as watched removes it from the unwatched list.
+Test a direct-play MP4 and a title
 requiring transcoding. Pause, seek, dismiss and reopen each to check the saved
 position on another client. Test both narrow and wide windows and German and English.
 
