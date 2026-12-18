@@ -4,12 +4,72 @@
 // file, you can obtain one at https://mozilla.org/MPL/2.0/.
 //
 
+import AVFoundation
 import Foundation
 import JellyfinAPI
 import XCTest
 @testable import SwiftfinVision
 
 final class PlaybackTests: XCTestCase {
+
+    @MainActor
+    func testPreparationReadsReadyWithoutNotificationAndSeeksOnce() async throws {
+        var reads = 0
+        var seeks = 0
+        var finish: (@MainActor (Bool) -> Void)?
+        try await VisionPlayerPreparation.waitForReady(timeout: .seconds(2), status: {
+            reads += 1
+            if reads == 3 { finish?(true) }
+            return reads == 1 ? .unknown : .readyToPlay
+        }) { complete in
+            XCTAssertEqual(reads, 2)
+            seeks += 1
+            finish = complete
+        }
+        XCTAssertEqual(reads, 3)
+        XCTAssertEqual(seeks, 1)
+    }
+
+    @MainActor
+    func testPreparationTimesOutForUnknownStatusAndPendingSeek() async throws {
+        for status in [AVPlayerItem.Status.unknown, .readyToPlay] {
+            var seeks = 0
+            do {
+                try await VisionPlayerPreparation.waitForReady(timeout: .milliseconds(120), status: { status }) { _ in
+                    seeks += 1
+                }
+                XCTFail("Preparation returned without readiness or a completed seek")
+            } catch VisionPlaybackSource.Failure.playerFailed {
+                XCTAssertEqual(seeks, status == .readyToPlay ? 1 : 0)
+            }
+        }
+    }
+
+    @MainActor
+    func testPreparationRejectsFailedItemAndInterruptedSeek() async throws {
+        for status in [AVPlayerItem.Status.failed, .readyToPlay] {
+            do {
+                try await VisionPlayerPreparation.waitForReady(timeout: .seconds(1), status: { status }) { complete in
+                    XCTAssertEqual(status, .readyToPlay)
+                    complete(false)
+                }
+                XCTFail("Preparation ignored playback failure")
+            } catch VisionPlaybackSource.Failure.playerFailed {}
+        }
+    }
+
+    @MainActor
+    func testCancellationDuringSeekDoesNotTriggerPlaybackFailure() async throws {
+        let task = Task { @MainActor in
+            try await VisionPlayerPreparation.waitForReady(status: { .readyToPlay }) { _ in
+                withUnsafeCurrentTask { $0?.cancel() }
+            }
+        }
+        do {
+            try await task.value
+            XCTFail("Preparation ignored cancellation")
+        } catch is CancellationError {}
+    }
 
     func testStreamURLKeepsProxyPrefixAndEncodesToken() throws {
         let server = try XCTUnwrap(URL(string: "https://media.example:8443/reverse%20proxy/jellyfin/"))

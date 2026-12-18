@@ -82,6 +82,49 @@ private struct VisionPlayerSurface: UIViewControllerRepresentable {
     }
 }
 
+@MainActor
+enum VisionPlayerPreparation {
+
+    static func prepare(_ player: AVPlayer, item: AVPlayerItem, position: Int) async throws {
+        try await waitForReady(status: { item.status }) { complete in
+            guard position > 0 else {
+                complete(true)
+                return
+            }
+            let time = CMTime(seconds: Duration.ticks(position).seconds, preferredTimescale: 600)
+            player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero) { finished in
+                Task { @MainActor in complete(finished) }
+            }
+        }
+    }
+
+    // The status publisher's async sequence can miss the transition to readyToPlay.
+    // Read the current value and share one deadline with the optional resume seek.
+    static func waitForReady(
+        timeout: Duration = .seconds(30),
+        status: () -> AVPlayerItem.Status,
+        seek: (@escaping @MainActor (Bool) -> Void) -> Void
+    ) async throws {
+        let clock = ContinuousClock()
+        let deadline = clock.now + timeout
+        var startedSeek = false
+        var finishedSeek: Bool?
+        while true {
+            try Task.checkCancellation()
+            guard clock.now < deadline else { throw VisionPlaybackSource.Failure.playerFailed }
+            let current = status()
+            if current == .failed { throw VisionPlaybackSource.Failure.playerFailed }
+            if current == .readyToPlay, !startedSeek {
+                startedSeek = true
+                seek { finishedSeek = $0 }
+            }
+            if finishedSeek == false { throw VisionPlaybackSource.Failure.playerFailed }
+            if current == .readyToPlay, finishedSeek == true { return }
+            try await clock.sleep(until: min(deadline, clock.now + .milliseconds(50)))
+        }
+    }
+}
+
 // Adapted from Shared/Objects/MediaPlayerManager/Players/AVMediaPlayer.swift
 // and MediaSession.swift. Use one player for the system controls and reporting.
 @MainActor
@@ -132,7 +175,7 @@ private final class VisionPlayerState {
                 reporter = VisionPlaybackReporter(client: session.client, source: source)
 
                 do {
-                    try await prepare(avPlayer, item: avItem, position: source.resumeTicks)
+                    try await VisionPlayerPreparation.prepare(avPlayer, item: avItem, position: source.resumeTicks)
                     guard attemptID == id, !Task.isCancelled else { return }
                     avPlayer.play()
                     reporter?.start(position: position())
@@ -152,21 +195,6 @@ private final class VisionPlayerState {
                 clearPlayer(failed: true)
                 hasError = true
             }
-        }
-    }
-
-    private func prepare(_ player: AVPlayer, item: AVPlayerItem, position: Int) async throws {
-        for await status in item.publisher(for: \.status, options: [.initial, .new]).values {
-            try Task.checkCancellation()
-            if status == .failed { throw VisionPlaybackSource.Failure.playerFailed }
-            if status == .readyToPlay { break }
-        }
-        try Task.checkCancellation()
-        guard item.status == .readyToPlay else { throw VisionPlaybackSource.Failure.playerFailed }
-        if position > 0 {
-            let time = CMTime(seconds: Duration.ticks(position).seconds, preferredTimescale: 600)
-            guard await player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
-            else { throw VisionPlaybackSource.Failure.playerFailed }
         }
     }
 
