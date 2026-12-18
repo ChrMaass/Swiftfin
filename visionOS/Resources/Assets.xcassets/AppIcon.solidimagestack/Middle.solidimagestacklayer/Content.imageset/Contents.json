@@ -2,7 +2,8 @@
   "images": [
     {
       "filename": "Content.png",
-      "idiom": "universal"
+      "idiom": "vision",
+      "scale": "2x"
     }
   ],
   "info": {
