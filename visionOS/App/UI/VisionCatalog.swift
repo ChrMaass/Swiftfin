@@ -78,12 +78,7 @@ struct VisionTabs: View {
     let catalog: VisionCatalog
     let account: VisionAccount
     @Binding var showsAbout: Bool
-    @State private var showsAccount = false
-    @State private var pendingAccountAction: AccountAction?
-
-    private enum AccountAction {
-        case about, signOut
-    }
+    @State private var confirmsSignOut = false
 
     var body: some View {
         @Bindable var catalog = catalog
@@ -92,12 +87,22 @@ struct VisionTabs: View {
                 VisionNavigation(catalog: catalog) {
                     VisionHome(catalog: catalog)
                         .toolbar {
-                            ToolbarItem(placement: .primaryAction) {
-                                Button("Account", systemImage: "person.crop.circle") {
-                                    showsAccount = true
+                            ToolbarItem(placement: .bottomBar) {
+                                Menu {
+                                    Text(verbatim: catalog.session.username)
+                                    Button("About", systemImage: "info.circle") { showsAbout = true }
+                                    Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                                        confirmsSignOut = true
+                                    }
+                                } label: {
+                                    Label("Account", systemImage: "person.crop.circle")
                                 }
                                 .disabled(account.isBusy)
                             }
+                        }
+                        .alert("Sign out of Jellyfin?", isPresented: $confirmsSignOut) {
+                            Button("Cancel", role: .cancel) {}
+                            Button("Sign Out", role: .destructive) { Task { await account.signOut() } }
                         }
                 }
             }
@@ -127,13 +132,6 @@ struct VisionTabs: View {
                 Task { await catalog.expireSession() }
             }
         }
-        .sheet(isPresented: $showsAccount, onDismiss: performPendingAccountAction) {
-            AccountSheet(username: catalog.session.username, isBusy: account.isBusy) { action in
-                pendingAccountAction = action
-                showsAccount = false
-            }
-            .presentationSizing(.form)
-        }
         .alert("Could Not Sign Out", isPresented: Binding(
             get: { account.errorMessage != nil },
             set: { if !$0 { account.errorMessage = nil } }
@@ -141,74 +139,6 @@ struct VisionTabs: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(account.errorMessage ?? "")
-        }
-    }
-
-    private func performPendingAccountAction() {
-        let action = pendingAccountAction
-        pendingAccountAction = nil
-        // About is presented by VisionRoot. A sign-out error may present an alert here.
-        // Start either action only after the account sheet has finished dismissing.
-        switch action {
-        case .about:
-            showsAbout = true
-        case .signOut:
-            Task { await account.signOut() }
-        case nil:
-            break
-        }
-    }
-
-    private struct AccountSheet: View {
-        @Environment(\.dismiss) private var dismiss
-        @State private var confirmsSignOut = false
-        let username: String
-        let isBusy: Bool
-        let select: (AccountAction) -> Void
-
-        var body: some View {
-            let title: LocalizedStringKey = confirmsSignOut ? "Sign out of Jellyfin?" : "Account"
-            VStack(spacing: 0) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text(title)
-                            .font(.title2.bold())
-                            .accessibilityAddTraits(.isHeader)
-                        Text(verbatim: username)
-                            .foregroundStyle(.secondary)
-
-                        if !confirmsSignOut {
-                            VStack(alignment: .leading, spacing: 12) {
-                                Button("About", systemImage: "info.circle") { select(.about) }
-                                Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
-                                    confirmsSignOut = true
-                                }
-                            }
-                            .buttonStyle(.bordered)
-                            .disabled(isBusy)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(24)
-                }
-
-                Divider()
-
-                HStack(spacing: 12) {
-                    Spacer(minLength: 0)
-                    if confirmsSignOut {
-                        Button("Cancel", role: .cancel) { confirmsSignOut = false }
-                        Button("Sign Out", role: .destructive) { select(.signOut) }
-                            .buttonStyle(.borderedProminent)
-                            .disabled(isBusy)
-                    } else {
-                        Button("Done") { dismiss() }
-                    }
-                }
-                .buttonStyle(.bordered)
-                .padding(24)
-                .layoutPriority(1)
-            }
         }
     }
 }
@@ -425,186 +355,78 @@ private struct VisionMovieLibrary: View {
     let catalog: VisionCatalog
     let collection: VisionMedia
     @State private var options = MovieOptions()
-    @State private var presentedOptions: VisionMovieOptionsSheet.Kind?
 
     var body: some View {
         let feed = LibraryFeed.movies(collection.id, options)
-        VStack(spacing: 0) {
-            VisionMovieControls(options: options) { presentedOptions = $0 }
-            VisionBrowse(
-                catalog: catalog,
-                feed: feed,
-                heading: Text(collection.title),
-                revision: catalog.homeRevision,
-                embedsNavigation: false,
-                clearMovieFilter: options.filter == .all ? nil : { options.filter = .all }
-            )
-            // Restart the grid on a new query without replacing the controls or sheet host.
-            .id(feed)
-        }
-        .navigationTitle(collection.title)
-        .sheet(item: $presentedOptions) { kind in
-            VisionMovieOptionsSheet(kind: kind, options: options) { options = $0 }
-                .presentationSizing(.form)
-        }
-    }
-}
-
-private struct VisionMovieControls: View {
-    let options: MovieOptions
-    let show: (VisionMovieOptionsSheet.Kind) -> Void
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Button {
-                show(.filter)
-            } label: {
-                Label(
-                    "Filter",
-                    systemImage: options.filter == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill"
-                )
+        VisionBrowse(
+            catalog: catalog,
+            feed: feed,
+            heading: Text(collection.title),
+            revision: catalog.homeRevision,
+            clearMovieFilter: options.filter == .all ? nil : { options.filter = .all }
+        )
+        // Restart the grid on a new query without replacing the toolbar.
+        .id(feed)
+        .toolbar {
+            ToolbarItemGroup(placement: .bottomBar) {
+                VisionMovieFilter(filter: $options.filter)
+                VisionMovieSort(options: $options)
             }
-            .accessibilityValue(Text(options.filter.title))
-
-            Button("Sort", systemImage: "arrow.up.arrow.down") { show(.sort) }
-                .accessibilityValue(
-                    Text("\(Text(options.sort.title)), \(Text(options.sort.directionLabel(descending: options.descending)))")
-                )
         }
-        .buttonStyle(.bordered)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 24)
-        .padding(.top, 8)
-        .frame(maxWidth: 1540)
-        .frame(maxWidth: .infinity)
     }
 }
 
-private struct VisionMovieOptionsSheet: View {
-    enum Kind: Identifiable {
-        case filter, sort
-
-        var id: Self { self }
-        var title: LocalizedStringKey { self == .filter ? "Filter" : "Sort" }
-    }
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var draft: MovieOptions
-    let kind: Kind
-    let apply: (MovieOptions) -> Void
-
-    init(kind: Kind, options: MovieOptions, apply: @escaping (MovieOptions) -> Void) {
-        self.kind = kind
-        self.apply = apply
-        _draft = State(initialValue: options)
-    }
+private struct VisionMovieFilter: View {
+    @Binding var filter: MovieOptions.Filter
 
     var body: some View {
-        VStack(spacing: 0) {
-            Text(kind.title)
-                .font(.title2.bold())
-                .accessibilityAddTraits(.isHeader)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(24)
-                .layoutPriority(1)
-
-            VisionMovieOptionsList(kind: kind, draft: $draft)
-
-            Divider()
-
-            VisionMovieOptionsActions(cancel: { dismiss() }, apply: {
-                apply(draft)
-                dismiss()
-            })
-            .layoutPriority(1)
+        Menu {
+            Picker("Filter", selection: $filter) {
+                ForEach([MovieOptions.Filter.all, .watched, .unwatched], id: \.self) { filter in
+                    Text(filter.title).tag(filter)
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Label(
+                "Filter",
+                systemImage: filter == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill"
+            )
         }
+        .accessibilityValue(Text(filter.title))
     }
 }
 
-private struct VisionMovieOptionsList: View {
-    let kind: VisionMovieOptionsSheet.Kind
-    @Binding var draft: MovieOptions
+private struct VisionMovieSort: View {
+    @Binding var options: MovieOptions
 
     var body: some View {
         let defaults = MovieOptions()
-        List {
-            switch kind {
-            case .filter:
-                ForEach([MovieOptions.Filter.all, .watched, .unwatched], id: \.self) { filter in
-                    VisionMovieOptionRow(title: filter.title, isSelected: draft.filter == filter) {
-                        draft.filter = filter
-                    }
-                }
-            case .sort:
-                Section("Sort by") {
-                    ForEach([MovieOptions.Sort.name, .added, .year, .rating, .runtime], id: \.self) { sort in
-                        VisionMovieOptionRow(title: sort.title, isSelected: draft.sort == sort) {
-                            draft.sortSelection = sort
-                        }
-                    }
-                }
-                Section("Sort order") {
-                    ForEach([false, true], id: \.self) { descending in
-                        VisionMovieOptionRow(
-                            title: draft.sort.directionLabel(descending: descending),
-                            isSelected: draft.descending == descending
-                        ) {
-                            draft.descending = descending
-                        }
-                    }
-                }
-                Section {
-                    Button("Reset Sort", systemImage: "arrow.counterclockwise") {
-                        draft.sort = defaults.sort
-                        draft.descending = defaults.descending
-                    }
-                    .disabled(draft.sort == defaults.sort && draft.descending == defaults.descending)
+        Menu {
+            Picker("Sort by", selection: $options.sortSelection) {
+                ForEach([MovieOptions.Sort.name, .added, .year, .rating, .runtime], id: \.self) { sort in
+                    Text(sort.title).tag(sort)
                 }
             }
-        }
-    }
-}
+            .pickerStyle(.menu)
 
-private struct VisionMovieOptionRow: View {
-    let title: LocalizedStringKey
-    let isSelected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 16) {
-                Text(title)
-                Spacer()
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(VisionPalette.accent)
-                        .accessibilityHidden(true)
-                }
+            Picker("Sort order", selection: $options.descending) {
+                Text(options.sort.directionLabel(descending: false)).tag(false)
+                Text(options.sort.directionLabel(descending: true)).tag(true)
             }
-            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .hoverEffect()
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-}
+            .pickerStyle(.menu)
 
-private struct VisionMovieOptionsActions: View {
-    let cancel: () -> Void
-    let apply: () -> Void
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Spacer(minLength: 0)
-            Button("Cancel", role: .cancel, action: cancel)
-                .buttonStyle(.bordered)
-            Button("Apply", action: apply)
-                .buttonStyle(.borderedProminent)
-                .tint(VisionPalette.accent)
+            Divider()
+            Button("Reset Sort", systemImage: "arrow.counterclockwise") {
+                options = MovieOptions(filter: options.filter)
+            }
+            .disabled(options.sort == defaults.sort && options.descending == defaults.descending)
+        } label: {
+            Label("Sort", systemImage: "arrow.up.arrow.down")
         }
-        .padding(24)
+        .accessibilityValue(
+            Text("\(Text(options.sort.title)), \(Text(options.sort.directionLabel(descending: options.descending)))")
+        )
     }
 }
 

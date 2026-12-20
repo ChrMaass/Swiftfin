@@ -13,6 +13,7 @@
 "Account" = "Konto";
 "Sign Out" = "Abmelden";
 "Sign out of Jellyfin?" = "Von Jellyfin abmelden?";
+"Cancel" = "Abbrechen";
 "Could Not Sign Out" = "Abmeldung nicht möglich";
 "OK" = "OK";
 
@@ -63,8 +64,6 @@
 "Sort by" = "Sortieren nach";
 "Sort order" = "Reihenfolge";
 "Reset Sort" = "Sortierung zurücksetzen";
-"Cancel" = "Abbrechen";
-"Apply" = "Anwenden";
 "Name" = "Name";
 "Date Added" = "Hinzugefügt am";
 "Release Year" = "Filmjahr";
