@@ -48,6 +48,11 @@ struct VisionMedia: Identifiable {
 
     var canResume: Bool { isPlayable && (item.userData?.playbackPositionTicks ?? 0) > 0 }
 
+    var movieWatchStatus: Bool? {
+        guard item.type == .movie else { return nil }
+        return item.userData?.isPlayed
+    }
+
     var progress: Double? {
         guard canResume, let position = item.userData?.playbackPositionTicks,
               let runtime = item.runTimeTicks, runtime > 0 else { return nil }
@@ -218,6 +223,18 @@ struct VisionCard: View {
                     .overlay {
                         VisionArtwork(catalog: catalog, requests: wide ? media.wideArt : [media.primaryArt], symbol: media.icon)
                     }
+                    .overlay(alignment: .topTrailing) {
+                        if let watched = media.movieWatchStatus {
+                            Image(systemName: watched ? "checkmark.circle.fill" : "circle")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(watched ? VisionPalette.accent : .white)
+                                .frame(width: 28, height: 28)
+                                .background(VisionPalette.ink, in: Circle())
+                                .padding(8)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
+                    }
                     .overlay(alignment: .bottom) {
                         if let progress = media.progress {
                             ProgressView(value: progress)
@@ -245,11 +262,17 @@ struct VisionCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(accessibilityProgress)
+        .accessibilityValue(accessibilityPlaybackStatus)
     }
 
-    private var accessibilityProgress: Text {
-        if let progress = media.progress { return Text(progress, format: .percent.precision(.fractionLength(0))) }
+    private var accessibilityPlaybackStatus: Text {
+        let progress = media.progress.map { Text($0, format: .percent.precision(.fractionLength(0))) }
+        if let watched = media.movieWatchStatus {
+            let status = watched ? Text("Watched") : Text("Unwatched")
+            if let progress { return Text("\(status), \(progress)") }
+            return status
+        }
+        if let progress { return progress }
         if media.item.userData?.isPlayed == true { return Text("Watched") }
         return Text("")
     }

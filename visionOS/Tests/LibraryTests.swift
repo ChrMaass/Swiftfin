@@ -56,6 +56,27 @@ final class LibraryTests: XCTestCase {
         try await session.watched("movie", value: false)
     }
 
+    func testKnownMovieWatchStatusDoesNotReplaceProgress() throws {
+        let watched = try media(#"{"Id":"movie","Type":"Movie","UserData":{"Key":"movie","Played":true}}"#)
+        let unwatched = try media(
+            #"{"Id":"movie","Type":"Movie","RunTimeTicks":100,"UserData":{"Key":"movie","Played":false,"PlaybackPositionTicks":25}}"#
+        )
+        XCTAssertEqual(watched.movieWatchStatus, true)
+        XCTAssertEqual(unwatched.movieWatchStatus, false)
+        XCTAssertEqual(unwatched.progress, 0.25)
+    }
+
+    func testUnknownMovieWatchStatusAndNonMoviesHaveNoMovieStatus() throws {
+        for fixture in [
+            #"{"Id":"movie","Type":"Movie"}"#,
+            #"{"Id":"movie","Type":"Movie","UserData":{"Key":"movie","PlaybackPositionTicks":25}}"#,
+            #"{"Id":"episode","Type":"Episode","UserData":{"Key":"episode","Played":true}}"#,
+            #"{"Id":"folder","Type":"CollectionFolder","UserData":{"Key":"folder","Played":false}}"#,
+        ] {
+            XCTAssertNil(try media(fixture).movieWatchStatus, fixture)
+        }
+    }
+
     func testMovieOptionsAreAppliedToTheServerPage() async throws {
         let session = try mockSession()
         let cases: [(MovieOptions, String)] = [
@@ -88,6 +109,11 @@ final class LibraryTests: XCTestCase {
         } catch LibraryError.expired {
             XCTAssertFalse(LibraryError.expired.localizedDescription.contains("private server message"))
         }
+    }
+
+    private func media(_ json: String) throws -> VisionMedia {
+        let item = try JSONDecoder().decode(BaseItemDto.self, from: Data(json.utf8))
+        return try XCTUnwrap(VisionMedia(item))
     }
 
     private func mockSession() throws -> VisionSession {

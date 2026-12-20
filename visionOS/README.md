@@ -14,10 +14,13 @@ limited to loopback and private IPv4 addresses and does not protect credentials 
 media on the network.
 
 Browse video libraries, search, continue watching, open seasons and episodes, or
-change favorites and watched status. In a movie library, use the toolbar to show
-all, watched or unwatched movies. Sort by name, date added, release year, community
-rating or runtime in either direction. Jellyfin applies these settings to the
-whole library before returning each page.
+change favorites and watched status. Above the movie grid, choose Filter to show
+all, watched or unwatched movies, or Sort to order by name, date added, release
+year, community rating or runtime in either direction. Select Apply to confirm.
+Jellyfin applies these settings to the
+whole library before returning each page. A checkmark on a movie poster means
+watched, an open circle means unwatched. No badge means the server didn't
+provide a watched status. The bar at the bottom shows playback progress.
 
 Playback negotiates a direct stream or HLS
 with Jellyfin. Unsupported formats may need server-side transcoding and permission
@@ -43,9 +46,14 @@ with Ctrl-C. It serves a generated MP4, not a real Jellyfin installation.
 
 On a test server, verify a cold start
 after login, a paginated movie library, a series and its episodes, search, toggling
-both item flags, and signing out while offline. In a movie library, change the
+both item flags, and signing out while offline. In a short movie library window,
+open the filter and sort controls. Verify that every choice and the dismissal
+button remain reachable, including with larger text. Change the
 sort order after loading a second page. Check that the list starts over and that
 marking an unwatched movie as watched removes it from the unwatched list.
+In All Movies, verify the badge changes after returning from the detail view.
+Open Account from Home, check About, then cancel sign-out and verify that
+the session remains active.
 Test a direct-play MP4 and a title
 requiring transcoding. Pause, seek, dismiss and reopen each to check the saved
 position on another client. Test both narrow and wide windows and German and English.

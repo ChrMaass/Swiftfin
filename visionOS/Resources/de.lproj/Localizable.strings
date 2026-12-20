@@ -62,6 +62,9 @@
 "Sort" = "Sortieren";
 "Sort by" = "Sortieren nach";
 "Sort order" = "Reihenfolge";
+"Reset Sort" = "Sortierung zurücksetzen";
+"Cancel" = "Abbrechen";
+"Apply" = "Anwenden";
 "Name" = "Name";
 "Date Added" = "Hinzugefügt am";
 "Release Year" = "Filmjahr";
